@@ -201,7 +201,7 @@ int tasks_cmp_priority(const void *pA, const void *pB) {
 }
 
 
-// TODO: Add filter
+// Task(22052026-093708)
 bool list_tasks(void) {
   const char *tasks_path = get_tasks_folder_path();
   DIR *tasks_dir = opendir(tasks_path);
@@ -234,10 +234,10 @@ bool list_tasks(void) {
       fprintf(stderr, "[ERROR] Failed to check end of file `%s`: %s\n", file_path, strerror(errno));
       fclose(f);
       ciao_st_free(&st);
-      exit(69);// TODO: Should handle errors better 
+      exit(69);// Task(22052026-100802)
     }
     long long m = ftell(f);
-    assert(ciao_st_reserve_exact(&st, m) && "Out of RAM!");
+    assert(ciao_st_reserve_exact(&st, m) && "Out of RAM!"); // Task(22052026-100802)
     rewind(f);
     fread(st.items, 1, m, f);
     st.len = (size_t)m;
@@ -322,6 +322,9 @@ int main(int argc, const char **argv) {
       if (!list_tasks()) return 1;
       return 0;
     }
+
+    // Task(22052026-100949): View individual task
+    // Task(22052026-101115): Mark task as closed
 
     fprintf(stderr, "Unknown argument: %s\n", arg);
     print_usage();
