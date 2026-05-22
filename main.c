@@ -62,6 +62,13 @@ const char *generate_huid(void) {
   return buf;
 }
 
+bool ensure_tasks_folder(void) {
+  if (strneq(pwd_name, "tasks")) {
+    if (!mkdir_if_not_exists("tasks")) return false;
+  }
+  return true;
+}
+
 
 void print_create_usage(void) {
   printf("Create command usage: %s create [FLAGS] <title>\n", program_name);
@@ -300,10 +307,6 @@ int main(int argc, const char **argv) {
   program_name = shift(argv, argc);
   pwd_name = get_pwd_name();
 
-  if (strneq(pwd_name, "tasks")) {
-    if (!mkdir_if_not_exists("tasks")) return 1;
-  }
-
   while (argc) {
     const char *arg = shift(argv, argc);
 
@@ -313,6 +316,7 @@ int main(int argc, const char **argv) {
     }
 
     if (streq(arg, "create")) {
+      if (!ensure_tasks_folder()) return 1;
       Args args = { .items = argv, .count = (size_t)argc };
       if (!create_task(args)) return 1;
       return 0;
