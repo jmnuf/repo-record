@@ -53,6 +53,7 @@
 #define __CIAO_CA_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include <stdbool.h>
 
 /**

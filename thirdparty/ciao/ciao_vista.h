@@ -504,13 +504,13 @@ Ciao_String_View ciao_sv_chop_right(Ciao_String_View *sv, size_t n) {
 }
 
 Ciao_String_View ciao_sv_chop_by_char(Ciao_String_View *sv, char delim) {
-  Ciao_String_View left;
+  Ciao_String_View left = CIAO_SV_NULL;
   ciao_sv_split_by_char(*sv, delim, &left, sv);
   return left;
 }
 
 Ciao_String_View ciao_sv_chop_by_sv(Ciao_String_View *sv, Ciao_String_View delim) {
-  Ciao_String_View left;
+  Ciao_String_View left = CIAO_SV_NULL;
   ciao_sv_split_by_sv(*sv, delim, &left, sv);
   return left;
 }
