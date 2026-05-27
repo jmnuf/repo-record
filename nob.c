@@ -64,6 +64,15 @@ int main(int argc, char **argv) {
   };
   const size_t input_paths_count = sizeof(input_paths)/sizeof(input_paths[0]);
   const char *output_path = BUILD_FOLDER"rr";
+  if (with_debug_info) {
+    if (release_build) {
+      output_path = temp_sprintf("%s.optimized.debug", output_path);
+    } else {
+      output_path = temp_sprintf("%s.debug", output_path);
+    }
+  } else if (!release_build) {
+    output_path = temp_sprintf("%s.dev", output_path);
+  }
   if (force_rebuild || needs_rebuild(output_path, input_paths, input_paths_count)) {
     cmd_append(&cmd, "cc");
     cmd_append(&cmd, "-Wall", "-Wextra");
