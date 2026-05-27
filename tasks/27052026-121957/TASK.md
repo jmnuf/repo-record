@@ -1,7 +1,7 @@
 # Custom SQL-like query language
 
 ## Metadata
-STATUS: RESEARCHING
+STATUS: BLOCKED
 PRIORITY: 25
 TAGS: [QoF]
 
