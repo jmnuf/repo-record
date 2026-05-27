@@ -89,7 +89,7 @@ const char *get_tasks_folder_path() {
   return path;
 }
 
-bool create_task(Args args) {
+bool command_create_task(Args args) {
   const char *id = generate_huid();
 
   const char *base_dir = get_tasks_folder_path();
@@ -209,7 +209,7 @@ int tasks_cmp_priority(const void *pA, const void *pB) {
 
 
 // Task(22052026-093708)
-bool list_tasks(void) {
+bool command_list_tasks(void) {
   const char *tasks_path = get_tasks_folder_path();
   DIR *tasks_dir = opendir(tasks_path);
   if (!tasks_dir) {
@@ -307,35 +307,37 @@ int main(int argc, const char **argv) {
   program_name = shift(argv, argc);
   pwd_name = get_pwd_name();
 
-  while (argc) {
-    const char *arg = shift(argv, argc);
-
-    if (streq(arg, "-h") || streq(arg, "--help") || streq(arg, "help")) {
-      print_usage();
-      return 0;
-    }
-
-    if (streq(arg, "create")) {
-      if (!ensure_tasks_folder()) return 1;
-      Args args = { .items = argv, .count = (size_t)argc };
-      if (!create_task(args)) return 1;
-      return 0;
-    }
-
-    if (streq(arg, "ls") || streq(arg, "list")) {
-      if (!list_tasks()) return 1;
-      return 0;
-    }
-
-    // Task(22052026-100949): View individual task
-    // Task(22052026-101115): Mark task as closed
-
-    fprintf(stderr, "Unknown argument: %s\n", arg);
+  if (argc == 0) {
+    fprintf(stderr, "[ERROR] No command provided\n");
     print_usage();
     return 1;
   }
-  fprintf(stderr, "[ERROR] No command provided\n");
+
+  const char *command_name = shift(argv, argc);
+
+  if (streq(command_name, "-h") || streq(command_name, "--help") || streq(command_name, "help")) {
+    print_usage();
+    return 0;
+  }
+
+  if (streq(command_name, "create")) {
+    if (!ensure_tasks_folder()) return 1;
+    Args args = { .items = argv, .count = (size_t)argc };
+    if (!command_create_task(args)) return 1;
+    return 0;
+  }
+
+  if (streq(command_name, "ls") || streq(command_name, "list")) {
+    if (!command_list_tasks()) return 1;
+    return 0;
+  }
+
+  // Task(22052026-100949): View individual task
+  // Task(22052026-101115): Mark task as closed
+
+  fprintf(stderr, "Unknown command provided: %s\n", command_name);
   print_usage();
+  return 1;
 
   return 0;
 }
