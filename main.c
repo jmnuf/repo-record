@@ -28,10 +28,7 @@ void print_usage() {
 
 typedef struct {
   const char **items;
-  union {
-    size_t count;
-    size_t len;
-  };
+  size_t count;
 } Args;
 #define shift_arg(args) shift((args)->items, (args)->count)
 
@@ -79,20 +76,10 @@ void print_create_usage(void) {
   printf("    -h                -----     Print this help message\n");
 }
 
-const char *get_tasks_folder_path() {
-  const char *path;
-  if (streq(pwd_name, "tasks")) {
-    path = ".";
-  } else {
-    path = "./tasks";
-  }
-  return path;
-}
+const char *tasks_dir_path;
 
 bool command_create_task(Args args) {
   const char *id = generate_huid();
-
-  const char *base_dir = get_tasks_folder_path();
 
   if (args.count == 0) {
     fprintf(stderr, "[ERROR] No title provided for task\n");
@@ -100,7 +87,7 @@ bool command_create_task(Args args) {
     return false;
   }
 
-  const char *task_folder = temp_sprintf("%s/%s", base_dir, id);
+  const char *task_folder = temp_sprintf("%s/%s", tasks_dir_path, id);
   const char *title = NULL;
   const char *status = "OPEN";
   uint8_t priority = 50;
@@ -199,6 +186,7 @@ bool command_create_task(Args args) {
 }
 
 
+// Sorting in descending order
 int tasks_cmp_priority(const void *pA, const void *pB) {
   uint8_t a = ((Task*)pA)->priority;
   uint8_t b = ((Task*)pB)->priority;
@@ -210,8 +198,7 @@ int tasks_cmp_priority(const void *pA, const void *pB) {
 
 // Task(22052026-093708)
 bool command_list_tasks(void) {
-  const char *tasks_path = get_tasks_folder_path();
-  DIR *tasks_dir = opendir(tasks_path);
+  DIR *tasks_dir = opendir(tasks_dir_path);
   if (!tasks_dir) {
     fprintf(stderr, "[ERROR] Failed to open tasks directory: %s\n", strerror(errno));
     return false;
@@ -230,7 +217,7 @@ bool command_list_tasks(void) {
     Task task = {0};
     const char *task_id = temp_strdup(entry->d_name);
     task.id = task_id;
-    const char *file_path = temp_sprintf("%s/%s/TASK.md", tasks_path, task_id);
+    const char *file_path = temp_sprintf("%s/%s/TASK.md", tasks_dir_path, task_id);
     FILE *f = fopen(file_path, "rb");
     if (!f) {
       fprintf(stderr, "[WARNING] Skipping task %s, couldn't open task file: %s\n", task_id, strerror(errno));
@@ -294,7 +281,7 @@ bool command_list_tasks(void) {
 
   qsort(tasks.items, tasks.len, sizeof(*tasks.items), tasks_cmp_priority);
   ciao_da_foreach_const(Task, t, &tasks) {
-    printf("%s/%s/TASK.md:1:1 %s(P%d) - %s\n", tasks_path, t->id, t->status, t->priority, t->title);
+    printf("%s/%s/TASK.md:1:1 %s(P%d) - %s\n", tasks_dir_path, t->id, t->status, t->priority, t->title);
   }
 
   ciao_da_free(&tasks);
@@ -306,6 +293,11 @@ bool command_list_tasks(void) {
 int main(int argc, const char **argv) {
   program_name = shift(argv, argc);
   pwd_name = get_pwd_name();
+  if (streq(pwd_name, "tasks")) {
+    tasks_dir_path = ".";
+  } else {
+    tasks_dir_path = "./tasks";
+  }
 
   if (argc == 0) {
     fprintf(stderr, "[ERROR] No command provided\n");
@@ -314,6 +306,7 @@ int main(int argc, const char **argv) {
   }
 
   const char *command_name = shift(argv, argc);
+  Args args = { .items = argv, .count = (size_t)argc };
 
   if (streq(command_name, "-h") || streq(command_name, "--help") || streq(command_name, "help")) {
     print_usage();
@@ -322,7 +315,6 @@ int main(int argc, const char **argv) {
 
   if (streq(command_name, "create")) {
     if (!ensure_tasks_folder()) return 1;
-    Args args = { .items = argv, .count = (size_t)argc };
     if (!command_create_task(args)) return 1;
     return 0;
   }
