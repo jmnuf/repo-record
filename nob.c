@@ -28,6 +28,7 @@ int main(int argc, char **argv) {
   bool should_run = false;
   bool force_rebuild = false;
   bool with_debug_info = false;
+  bool release_build = false;
   while (argc > 0) {
     const char *arg = shift(argv, argc);
 
@@ -38,6 +39,11 @@ int main(int argc, char **argv) {
 
     if (strcmp(arg, "-g") == 0) {
       with_debug_info = true;
+      continue;
+    }
+
+    if (strcmp(arg, "--release") == 0) {
+      release_build = true;
       continue;
     }
 
@@ -66,8 +72,12 @@ int main(int argc, char **argv) {
     cmd_append(&cmd, "main.c");
     cmd_append(&cmd, "-std=c99");
 
+    if (release_build) {
+      cmd_append(&cmd, "-O3");
+    }
+
     if (with_debug_info) {
-      cmd_append(&cmd, "-fsanitize=address");
+      cmd_append(&cmd, "-fsanitize=address,undefined");
       cc_debug_info(&cmd);
     }
 
