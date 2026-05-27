@@ -76,19 +76,17 @@ int main(int argc, char **argv) {
   if (force_rebuild || needs_rebuild(output_path, input_paths, input_paths_count)) {
     cmd_append(&cmd, "cc");
     cmd_append(&cmd, "-Wall", "-Wextra");
-    cmd_append(&cmd, "-o", output_path);
 
-    cmd_append(&cmd, "main.c");
     cmd_append(&cmd, "-std=c99");
-
-    if (release_build) {
-      cmd_append(&cmd, "-O3");
-    }
+    if (release_build) cmd_append(&cmd, "-O3");
 
     if (with_debug_info) {
       cmd_append(&cmd, "-fsanitize=address,undefined");
       cc_debug_info(&cmd);
     }
+
+    cmd_append(&cmd, "-o", output_path);
+    cmd_append(&cmd, "main.c");
 
     if (!cmd_run(&cmd)) return 1;
   }
