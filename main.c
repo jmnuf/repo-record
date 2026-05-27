@@ -246,7 +246,7 @@ bool list_tasks(void) {
     long long m = ftell(f);
     assert(ciao_st_reserve_exact(&st, m) && "Out of RAM!"); // Task(22052026-100802)
     rewind(f);
-    fread(st.items, 1, m, f);
+    fread(st.items, 1, m, f);// Task(22052026-100802) - Should also check this just in case
     st.len = (size_t)m;
     fclose(f);
 
