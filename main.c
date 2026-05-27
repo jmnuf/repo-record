@@ -21,8 +21,9 @@ const char *pwd_name;
 void print_usage() {
   printf("Usage: %s <Command> ..\n", program_name);
   printf("Commands:\n");
-  printf("    create [FLAGS] <title>   ----    Create a new task\n");
-  printf("    ls,list                  ----    List tasks\n");
+  printf("    create [FLAGS] <title>   ----    Create a new open task. Aliased to 'new'\n");
+  printf("    view <task-id>           ----    View the details of a specific task. Aliased to 'v'\n");
+  printf("    list                     ----    List all non-closed tasks. Aliased to 'ls'\n");
   printf("    help                     ----    Print this help message\n");
 }
 
@@ -63,6 +64,40 @@ bool ensure_tasks_folder(void) {
   if (strneq(pwd_name, "tasks")) {
     if (!mkdir_if_not_exists("tasks")) return false;
   }
+  return true;
+}
+
+bool read_file_into_memory(Ciao_Strut *st, const char *file_path) {
+  FILE *f = fopen(file_path, "rb");
+  if (!f) {
+    fprintf(stderr, "[WARNING] Couldn't open file %s: %s\n", file_path, strerror(errno));
+    return false;
+  }
+  if (fseek(f, 0, SEEK_END) < 0) {
+    fprintf(stderr, "[ERROR] Failed to check end of file `%s`: %s\n", file_path, strerror(errno));
+    fclose(f);
+    return false;
+  }
+  long long m = ftell(f);
+  if (st->cap - st->len < (size_t)m) {
+    size_t ncap = st->len + m;
+    if (!ciao_st_reserve_exact(st, ncap)) {
+      fprintf(stderr, "[ERROR] Ran out of memory. Couldn't allocate %zu bytes\n", ncap);
+      fclose(f);
+      return false;
+    }
+  }
+  rewind(f);
+  fread(st->items + st->len, 1, m, f);
+  if (ferror(f)) {
+    // Technically this is not truly cross-platform cause it might happen that some OS doesn't
+    // update errno after the read syscall but on Linux it should be fine so I don't care for now
+    fprintf(stderr, "[ERROR] Failed to read file ('%s') into memory: %s\n", file_path, strerror(errno));
+    fclose(f);
+    return false;
+  }
+  st->len += (size_t)m;
+  fclose(f); // Technically can fail but realistically shouldn't
   return true;
 }
 
@@ -218,24 +253,10 @@ bool command_list_tasks(void) {
     const char *task_id = temp_strdup(entry->d_name);
     task.id = task_id;
     const char *file_path = temp_sprintf("%s/%s/TASK.md", tasks_dir_path, task_id);
-    FILE *f = fopen(file_path, "rb");
-    if (!f) {
-      fprintf(stderr, "[WARNING] Skipping task %s, couldn't open task file: %s\n", task_id, strerror(errno));
-      temp_rewind(save_point);
+    if (!read_file_into_memory(&st, file_path)) {
+      fprintf(stderr, "[WARNING] Skipping task %s\n", task_id);
       continue;
     }
-    if (fseek(f, 0, SEEK_END) < 0) {
-      fprintf(stderr, "[ERROR] Failed to check end of file `%s`: %s\n", file_path, strerror(errno));
-      fclose(f);
-      ciao_st_free(&st);
-      exit(69);// Task(22052026-100802)
-    }
-    long long m = ftell(f);
-    assert(ciao_st_reserve_exact(&st, m) && "Out of RAM!"); // Task(22052026-100802)
-    rewind(f);
-    fread(st.items, 1, m, f);// Task(22052026-100802) - Should also check this just in case
-    st.len = (size_t)m;
-    fclose(f);
 
     Ciao_Vista v = ciao_st_to_sv(&st);
     Ciao_Vista l = ciao_sv_chop_by_char(&v, '\n');
@@ -290,6 +311,68 @@ bool command_list_tasks(void) {
 }
 
 
+// TODO: Have way of changing what's visible and what isn't
+bool command_view_task(Args args) {
+  if (args.count == 0) {
+    fprintf(stderr, "[ERROR] No task ID provided!");
+    return false;
+  }
+  const char *id = shift_arg(&args);
+  const char *file_path = temp_sprintf("%s/%s/TASK.md", tasks_dir_path, id);
+  Ciao_Strut st = {0};
+  if (!read_file_into_memory(&st, file_path)) {
+    fprintf(stderr, "[ERROR] Failed to read task %s\n", id);
+    ciao_st_free(&st);
+    return false;
+  }
+
+  Task task = { .id = id };
+
+  Ciao_Vista v = ciao_st_to_sv(&st);
+  Ciao_Vista l = ciao_sv_chop_by_char(&v, '\n');
+  if (ciao_sv_has_zstr_prefix(l, "# ")) ciao_sv_chop_left(&l, 2);
+  l = ciao_sv_trim(l);
+  task.title = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(l));
+  while (!ciao_sv_has_zstr_prefix(l, "## Description") && v.len > 0) {
+    l = ciao_sv_chop_by_char(&v, '\n');
+    l = ciao_sv_trim(l);
+    if (l.len == 0) continue;
+
+    if (ciao_sv_has_zstr_prefix(l, "STATUS:")) {
+      ciao_sv_chop_by_char(&l, ':');
+      l = ciao_sv_trim_left(l);
+      const char *status = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(l));
+      task.status = status;
+      continue;
+    }
+
+    if (ciao_sv_has_zstr_prefix(l, "PRIORITY:")) {
+      ciao_sv_chop_by_char(&l, ':');
+      l = ciao_sv_trim_left(l);
+      const char *priority_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(l));
+      task.priority = atoi(priority_str);
+      continue;
+    }
+  }
+
+  printf("%s/%s/TASK.md:1:1 Task File\n", tasks_dir_path, task.id);
+  printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\n", task.id, task.title, task.status, task.priority);
+  if (ciao_sv_has_zstr_prefix(l, "## Description")) {
+    l = ciao_sv_trim(v);
+    if (l.len > 0) {
+      fputs("Description:\n", stdout);
+      for (size_t i = 0; i < l.len; ++i) fputc(l.data[i], stdout);
+      fputc('\n', stdout);
+    } else {
+      fputs("No Description\n", stdout);
+    }
+  }
+
+  ciao_st_free(&st);
+  return true;
+}
+
+
 int main(int argc, const char **argv) {
   program_name = shift(argv, argc);
   pwd_name = get_pwd_name();
@@ -313,7 +396,7 @@ int main(int argc, const char **argv) {
     return 0;
   }
 
-  if (streq(command_name, "create")) {
+  if (streq(command_name, "create") || streq(command_name, "new")) {
     if (!ensure_tasks_folder()) return 1;
     if (!command_create_task(args)) return 1;
     return 0;
@@ -324,7 +407,11 @@ int main(int argc, const char **argv) {
     return 0;
   }
 
-  // Task(22052026-100949): View individual task
+  if (streq(command_name, "v") || streq(command_name, "view")) {
+    if (!command_view_task(args)) return 1;
+    return 0;
+  }
+
   // Task(22052026-101115): Mark task as closed
 
   fprintf(stderr, "Unknown command provided: %s\n", command_name);

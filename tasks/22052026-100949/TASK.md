@@ -1,7 +1,7 @@
 # Individual task viewer
 
 ## Metadata
-STATUS: OPEN
+STATUS: CLOSED
 PRIORITY: 50
 TAGS: []
 
