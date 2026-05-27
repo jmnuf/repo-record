@@ -38,7 +38,10 @@ char *temp_strndup(const char *cstr, size_t size) {
 }
 
 void *temp_alloc(size_t size) {
-  assert((TEMP_CAPACITY - _temp_index) >= size && "Out of temporary memory");
+  if ((TEMP_CAPACITY - _temp_index) < size) {
+    fprintf(stderr, "[FATAL] Out of temporary memory (requested %zu bytes, %zu available)\n", size, TEMP_CAPACITY - _temp_index);
+    exit(1);
+  }
   char *buf = &_temp_buffer[_temp_index];
   _temp_index += size;
   for (size_t i = 0; i < size; ++i) buf[i] = 0;
@@ -58,10 +61,16 @@ char *temp_vsprintf(const char *format, va_list ap) {
   va_copy(ap2, ap);
   int n = vsnprintf(NULL, 0, format, ap2);
   va_end(ap2);
-  assert(n >= 0);
+  if (n < 0) {
+    fprintf(stderr, "[FATAL] vsnprintf failed when calculating size\n");
+    exit(1);
+  }
   char *str = temp_alloc(n + 1);
   n = vsnprintf(str, n+1, format, ap);
-  assert(n >= 0);
+  if (n < 0) {
+    fprintf(stderr, "[FATAL] vsnprintf failed when writing string\n");
+    exit(1);
+  }
   return str;
 }
 

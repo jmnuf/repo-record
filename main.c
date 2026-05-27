@@ -50,13 +50,23 @@ const char *generate_huid(void) {
   struct tm *tm = gmtime(&t);
   int n = snprintf(NULL, 0, HUID_FMT_STRING,
                    tm->tm_mday, tm->tm_mon + 1, tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
-  assert(n > 0 && "snprintf failed when trying to get string size, D:");
+  if (n <= 0) {
+    fprintf(stderr, "[ERROR] snprintf failed when trying to get string size\n");
+    return NULL;
+  }
   size_t buf_size = (size_t)n + 1;
   char *buf = malloc(buf_size);
-  assert(buf && "malloc failed, out of memory D:");
+  if (!buf) {
+    fprintf(stderr, "[ERROR] malloc failed, out of memory\n");
+    return NULL;
+  }
   n = snprintf(buf, buf_size, HUID_FMT_STRING,
                tm->tm_mday, tm->tm_mon + 1, tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
-  assert(n > 0 && "snprintf failed when writing string, D:");
+  if (n <= 0) {
+    fprintf(stderr, "[ERROR] snprintf failed when writing string\n");
+    free(buf);
+    return NULL;
+  }
   return buf;
 }
 
@@ -115,6 +125,7 @@ const char *tasks_dir_path;
 
 bool command_create_task(Args args) {
   const char *id = generate_huid();
+  if (!id) return false;
 
   if (args.count == 0) {
     fprintf(stderr, "[ERROR] No title provided for task\n");
