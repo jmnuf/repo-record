@@ -10,6 +10,8 @@ An ability to query tasks while listing them would help a lot for finding specif
 
 Maybe something similar to SQL could be nice but not entirely sure.
 
+This task should also add a `--order asc|desc` flag to control sort direction (currently list always sorts by priority descending).
+
 Extension of this task is [Custom SQL-like query language](../27052026-121957/TASK.md)
 
 ## Thoughts from big-pickle
