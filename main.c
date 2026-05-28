@@ -34,6 +34,7 @@ typedef struct {
 #define shift_arg(args) shift((args)->items, (args)->count)
 
 typedef CIAO_DynamicArray(const char*) Tags;
+typedef CIAO_DynamicArray(const char*) Descriptions;
 
 typedef struct {
   const char *id;
@@ -117,6 +118,7 @@ void print_create_usage(void) {
   printf("Flags:\n");
   printf("    -p <priority>     -----     Set the priority level of this task, number will be clamped between 0 and 100\n");
   printf("    -t <tag-name>     -----     Give a tag to this task, add many by providing multiple uses of this flag\n");
+  printf("    -d <description>  -----     Add a description paragraph, can be used multiple times (each use is a new paragraph)\n");
   printf("    --researching     -----     Create the task as one currently needing research or being researched\n");
   printf("    -h                -----     Print this help message\n");
 }
@@ -138,6 +140,7 @@ bool command_create_task(Args args) {
   const char *status = "OPEN";
   uint8_t priority = 50;
   Tags tags = {0};
+  Descriptions descriptions = {0};
   while (args.count > 0) {
     const char *arg = shift_arg(&args);
 
@@ -190,6 +193,19 @@ bool command_create_task(Args args) {
       continue;
     }
 
+    if (streq(arg, "-d") || streq(arg, "--description")) {
+      if (args.count == 0) {
+        fprintf(stderr, "[ERROR] Flag '%s' is missing string value\n", arg);
+        return false;
+      }
+      arg = shift_arg(&args);
+      if (!ciao_da_push(&descriptions, arg)) {
+        fprintf(stderr, "[ERROR] Ran out of memory while adding description\n");
+        return false;
+      }
+      continue;
+    }
+
     fprintf(stderr, "[ERROR] Unknown flag passed to create command: %s\n", arg);
     print_create_usage();
     return false;
@@ -223,7 +239,12 @@ bool command_create_task(Args args) {
     fputs(tag, f);
   }
   fputs("]\n\n", f);
-  fputs("## Description\n", f);
+  fputs("## Description", f);
+  ciao_da_foreach(const char*, pDesc, &descriptions) {
+    fputs("\n\n", f);
+    fputs(*pDesc, f);
+  }
+  fputs("\n", f);
 
   fclose(f);
 

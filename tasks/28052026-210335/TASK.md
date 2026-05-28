@@ -1,7 +1,7 @@
 # Be able to add description at creation
 
 ## Metadata
-STATUS: OPEN
+STATUS: CLOSED
 PRIORITY: 45
 TAGS: [feature, QoL]
 
