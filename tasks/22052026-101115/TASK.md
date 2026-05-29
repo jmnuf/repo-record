@@ -14,3 +14,7 @@ Currently to mark a task as CLOSED one must do so manually which more than anyth
 Also if a new task is created that actually blocks other tasks, one can from the cli after creating mark those tasks as blocked.
 
 Require to be able to change 1+ tasks at a time to a single status.
+
+### Flags
+
+`--cascade` — When axing a task with this flag, all BLOCKED tasks that only have this task in REQUIRES get AXED too.
