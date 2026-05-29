@@ -315,6 +315,34 @@ bool command_list_tasks(void) {
         task.priority = atoi(priority_str);
         continue;
       }
+
+      if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
+        ciao_sv_chop_by_char(&l, ':');
+        l = ciao_sv_trim_left(l);
+        (void)ciao_sv_chop_by_char(&l, '[');
+        if (l.len > 0 && l.data[l.len - 1] == ']') {
+          ciao_sv_chop_right(&l, 1);
+        }
+        Ciao_Vista remaining = l;
+        while (remaining.len > 0) {
+          Ciao_Vista tag_sv;
+          size_t comma_pos;
+          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
+            tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
+            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
+            remaining = ciao_sv_trim_left(remaining);
+          } else {
+            tag_sv = remaining;
+            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+          }
+          tag_sv = ciao_sv_trim(tag_sv);
+          if (tag_sv.len > 0) {
+            const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
+            ciao_da_push(&task.tags, tag_str);
+          }
+        }
+        continue;
+      }
     }
 
     if (task.status == NULL || streq(task.status, "CLOSED")) {
@@ -334,7 +362,12 @@ bool command_list_tasks(void) {
 
   qsort(tasks.items, tasks.len, sizeof(*tasks.items), tasks_cmp_priority);
   ciao_da_foreach_const(Task, t, &tasks) {
-    printf("%s/%s/TASK.md:1:1 %s(P%d) - %s\n", tasks_dir_path, t->id, t->status, t->priority, t->title);
+    printf("%s/%s/TASK.md:1:1 %s(P%d", tasks_dir_path, t->id, t->status, t->priority);
+    if (t->tags.len > 0) {
+      printf(", %s", t->tags.items[0]);
+      if (t->tags.len > 1) fputs("..", stdout);
+    }
+    printf(") - %s\n", t->title);
   }
 
   ciao_da_free(&tasks);
@@ -385,10 +418,43 @@ bool command_view_task(Args args) {
       task.priority = atoi(priority_str);
       continue;
     }
+
+    if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
+      ciao_sv_chop_by_char(&l, ':');
+      l = ciao_sv_trim_left(l);
+      (void)ciao_sv_chop_by_char(&l, '[');
+      if (l.len > 0 && l.data[l.len - 1] == ']') {
+        ciao_sv_chop_right(&l, 1);
+      }
+      Ciao_Vista remaining = l;
+      while (remaining.len > 0) {
+        Ciao_Vista tag_sv;
+        size_t comma_pos;
+        if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
+          tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
+          remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
+          remaining = ciao_sv_trim_left(remaining);
+        } else {
+          tag_sv = remaining;
+          remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+        }
+        tag_sv = ciao_sv_trim(tag_sv);
+        if (tag_sv.len > 0) {
+          const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
+          ciao_da_push(&task.tags, tag_str);
+        }
+      }
+      continue;
+    }
   }
 
   printf("%s/%s/TASK.md:1:1 Task File\n", tasks_dir_path, task.id);
-  printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\n", task.id, task.title, task.status, task.priority);
+  printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\nTAGS: [", task.id, task.title, task.status, task.priority);
+  ciao_da_foreach(const char *, tag_ptr, &task.tags) {
+    if (tag_ptr > task.tags.items) fputs(", ", stdout);
+    fputs(*tag_ptr, stdout);
+  }
+  fputs("]\n", stdout);
   if (ciao_sv_has_zstr_prefix(l, "## Description")) {
     l = ciao_sv_trim(v);
     if (l.len > 0) {
