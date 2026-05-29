@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 5
-TAGS: [QoL, feature]
+TAGS: [feature, QoL]
 
 ## Description
 

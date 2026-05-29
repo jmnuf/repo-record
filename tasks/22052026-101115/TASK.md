@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: BLOCKED
 PRIORITY: 50
-TAGS: [ux, feature]
+TAGS: [feature, ux]
 
 ## Description
 Blocked by [Actually decide on valid STATUS values and validate them](../27052026-132220/TASK.md)
