@@ -1,7 +1,7 @@
 # Add --help to list and view commands
 
 ## Metadata
-STATUS: OPEN
+STATUS: CLOSED
 PRIORITY: 20
 TAGS: [improvement]
 

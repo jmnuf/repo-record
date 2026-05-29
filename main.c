@@ -113,6 +113,18 @@ bool read_file_into_memory(Ciao_Strut *st, const char *file_path) {
 }
 
 
+void print_list_usage(void) {
+  printf("List command usage: %s list [FLAGS]\n", program_name);
+  printf("Flags:\n");
+  printf("    -h                -----     Print this help message\n");
+}
+
+void print_view_usage(void) {
+  printf("View command usage: %s view <task-id>\n", program_name);
+  printf("Flags:\n");
+  printf("    -h                -----     Print this help message\n");
+}
+
 void print_create_usage(void) {
   printf("Create command usage: %s create [FLAGS] <title>\n", program_name);
   printf("Flags:\n");
@@ -264,7 +276,16 @@ int tasks_cmp_priority(const void *pA, const void *pB) {
 
 
 // Task(22052026-093708)
-bool command_list_tasks(void) {
+bool command_list_tasks(Args args) {
+  while (args.count > 0) {
+    const char *arg = shift_arg(&args);
+    if (streq(arg, "-h") || streq(arg, "--help")) {
+      print_list_usage();
+      return true;
+    }
+    fprintf(stderr, "[WARNING] Unknown flag: %s\n", arg);
+  }
+
   DIR *tasks_dir = opendir(tasks_dir_path);
   if (!tasks_dir) {
     fprintf(stderr, "[ERROR] Failed to open tasks directory: %s\n", strerror(errno));
@@ -378,6 +399,11 @@ bool command_list_tasks(void) {
 
 // TODO: Have way of changing what's visible and what isn't
 bool command_view_task(Args args) {
+  if (args.count > 0 && (streq(args.items[0], "-h") || streq(args.items[0], "--help"))) {
+    print_view_usage();
+    return true;
+  }
+
   if (args.count == 0) {
     fprintf(stderr, "[ERROR] No task ID provided!");
     return false;
@@ -501,7 +527,7 @@ int main(int argc, const char **argv) {
   }
 
   if (streq(command_name, "ls") || streq(command_name, "list")) {
-    if (!command_list_tasks()) return 1;
+    if (!command_list_tasks(args)) return 1;
     return 0;
   }
 
