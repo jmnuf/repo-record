@@ -2,7 +2,7 @@
 
 ## Metadata
 STATUS: THINKING
-PRIORITY: 50
+PRIORITY: 75
 TAGS: [validation, refactor, ux, dx]
 
 ## Description
