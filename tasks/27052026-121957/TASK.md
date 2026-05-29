@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: BLOCKED
 PRIORITY: 25
-TAGS: [QoF]
+TAGS: [QoL]
 
 ## Description
 
