@@ -1,9 +1,10 @@
 # Be able to edit/update a task from CLI
 
 ## Metadata
-STATUS: OPEN
+STATUS: BLOCKED
 PRIORITY: 40
 TAGS: [feature]
+REQUIRES: 27052026-132220, 27052026-132339, 27052026-074228
 
 ## Description
 

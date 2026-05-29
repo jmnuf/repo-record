@@ -1,9 +1,10 @@
 # Be able to serve tasks as a web view
 
 ## Metadata
-STATUS: OPEN
+STATUS: BLOCKED
 PRIORITY: 5
 TAGS: [feature, QoL]
+REQUIRES: 28052026-223055
 
 ## Description
 

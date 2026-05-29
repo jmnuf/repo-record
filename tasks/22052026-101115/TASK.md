@@ -4,6 +4,7 @@
 STATUS: BLOCKED
 PRIORITY: 50
 TAGS: [feature, ux]
+REQUIRES: 27052026-132220
 
 ## Description
 Blocked by [Actually decide on valid STATUS values and validate them](../27052026-132220/TASK.md)
