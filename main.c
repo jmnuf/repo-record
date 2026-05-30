@@ -116,6 +116,7 @@ bool read_file_into_memory(Ciao_Strut *st, const char *file_path) {
 void print_list_usage(void) {
   printf("List command usage: %s list [FLAGS]\n", program_name);
   printf("Flags:\n");
+  printf("    -a                -----     Print all tasks, including closed ones\n");
   printf("    -h                -----     Print this help message\n");
 }
 
@@ -277,8 +278,13 @@ int tasks_cmp_priority(const void *pA, const void *pB) {
 
 // Task(22052026-093708)
 bool command_list_tasks(Args args) {
+  bool include_closed = false;
   while (args.count > 0) {
     const char *arg = shift_arg(&args);
+    if (streq(arg, "-a")) {
+      include_closed = true;
+      continue;
+    }
     if (streq(arg, "-h") || streq(arg, "--help")) {
       print_list_usage();
       return true;
@@ -366,9 +372,16 @@ bool command_list_tasks(Args args) {
       }
     }
 
-    if (task.status == NULL || streq(task.status, "CLOSED")) {
-      temp_rewind(save_point);
+    if (task.status == NULL) {
+      fprintf(stderr, "[WARNING] Ignoring Task(%s) with no status\n", task.id);
       continue;
+    }
+
+    if (!include_closed) {
+      if (streq(task.status, "CLOSED") || streq(task.status, "AXED")) {
+        temp_rewind(save_point);
+        continue;
+      }
     }
 
     ciao_da_push(&tasks, task);
