@@ -1,7 +1,7 @@
 # Colorized CLI output
 
 ## Metadata
-STATUS: BLOCKED
+STATUS: OPEN
 PRIORITY: 30
 TAGS: improvement
 REQUIRES: 27052026-132220
