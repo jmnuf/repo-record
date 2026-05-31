@@ -63,6 +63,72 @@ int main(int argc, char **argv) {
     "rr_path.h",
   };
   const size_t input_paths_count = sizeof(input_paths)/sizeof(input_paths[0]);
+
+  // Get git commit hash for version embedding
+  const char *git_commit_hash = "unknown";
+  Nob_String_Builder sb = {0};
+
+  {
+    cmd_append(&cmd, "git", "rev-parse", "HEAD");
+    if (cmd_run(&cmd, .stdout_sb = &sb)) {
+      if (sb.count > 0) {
+        String_View sv = sb_to_sv(sb);
+        printf(SV_Fmt, SV_Arg(sv));
+        fflush(stdout);
+        sv = sv_trim(sv);
+        git_commit_hash = temp_sprintf(SV_Fmt, SV_Arg(sv));
+      }
+    }
+    sb.count = 0;
+  }
+
+  // Get git branch
+  const char *git_branch = "unknown";
+  {
+    cmd_append(&cmd, "git", "rev-parse", "--abbrev-ref", "HEAD");
+    if (cmd_run(&cmd, .stdout_sb = &sb)) {
+      if (sb.count > 0) {
+        String_View sv = sb_to_sv(sb);
+        sv = sv_trim(sv);
+        if (sv.count > 0) git_branch = temp_sprintf(SV_Fmt, SV_Arg(sv));
+      }
+    }
+    sb.count = 0;
+  }
+
+  // Check if tree is dirty
+  bool git_dirty = false;
+  {
+    cmd_append(&cmd, "git", "status", "--porcelain");
+    if (cmd_run(&cmd, .stdout_sb = &sb)) {
+      if (sb.count > 0) {
+        String_View sv = sv_trim(sb_to_sv(sb));
+        git_dirty = sv.count > 0;
+      }
+    }
+    sb.count = 0;
+  }
+
+  // Get build time in UTC
+  char build_time_buf[64];
+  {
+    time_t t = time(NULL);
+    struct tm *tm = gmtime(&t);
+    strftime(build_time_buf, sizeof(build_time_buf), "%d/%m/%Y %H:%M:%S", tm);
+  }
+
+  // Determine build type
+  const char *build_type;
+  if (with_debug_info && release_build) {
+    build_type = "optimized debug";
+  } else if (with_debug_info) {
+    build_type = "debug";
+  } else if (release_build) {
+    build_type = "release";
+  } else {
+    build_type = "dev";
+  }
+
   const char *output_path = BUILD_FOLDER"rr";
   if (with_debug_info) {
     if (release_build) {
@@ -78,6 +144,11 @@ int main(int argc, char **argv) {
     cmd_append(&cmd, "-Wall", "-Wextra");
 
     cmd_append(&cmd, "-std=c99");
+    cmd_append(&cmd, temp_sprintf("-DGIT_COMMIT_HASH=\"%s\"", git_commit_hash));
+    cmd_append(&cmd, temp_sprintf("-DBUILD_TIME=\"%s\"", build_time_buf));
+    cmd_append(&cmd, temp_sprintf("-DGIT_BRANCH=\"%s\"", git_branch));
+    cmd_append(&cmd, temp_sprintf("-DGIT_DIRTY=%d", git_dirty ? 1 : 0));
+    cmd_append(&cmd, temp_sprintf("-DBUILD_TYPE=\"%s\"", build_type));
     if (release_build) cmd_append(&cmd, "-O3");
 
     if (with_debug_info) {

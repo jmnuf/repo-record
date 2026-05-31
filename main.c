@@ -18,13 +18,44 @@ const char *pwd_name;
 #define streq(a, b) (strcmp((a), (b)) == 0)
 #define strneq(a, b) (strcmp((a), (b)) != 0)
 
+#ifndef GIT_COMMIT_HASH
+#define GIT_COMMIT_HASH "unknown"
+#endif
+
+#ifndef BUILD_TIME
+#define BUILD_TIME "unknown"
+#endif
+
+#ifndef GIT_BRANCH
+#define GIT_BRANCH "unknown"
+#endif
+
+#ifndef GIT_DIRTY
+#define GIT_DIRTY 0
+#endif
+
+#ifndef BUILD_TYPE
+#define BUILD_TYPE "unknown"
+#endif
+
+#if defined(__APPLE__)
+#define BUILD_PLATFORM "MacOS"
+#elif defined(_WIN32)
+#define BUILD_PLATFORM "Windows"
+#elif defined(__linux__)
+#define BUILD_PLATFORM "Linux"
+#else
+#define BUILD_PLATFORM "Unknown"
+#endif
+
 void print_usage() {
   printf("Usage: %s <Command> ..\n", program_name);
   printf("Commands:\n");
   printf("    create [FLAGS] <title>   ----    Create a new open task. Aliased to 'new'\n");
   printf("    view <task-id>           ----    View the details of a specific task. Aliased to 'v'\n");
-  printf("    list                     ----    List all non-closed tasks. Aliased to 'ls'\n");
-  printf("    help                     ----    Print this help message\n");
+  printf("    list                     ----     List all non-closed tasks. Aliased to 'ls'\n");
+  printf("    version                  ----     Print the program version. Aliased to '-v' and '--version'\n");
+  printf("    help                     ----     Print this help message\n");
 }
 
 typedef struct {
@@ -530,6 +561,16 @@ int main(int argc, const char **argv) {
 
   if (streq(command_name, "-h") || streq(command_name, "--help") || streq(command_name, "help")) {
     print_usage();
+    return 0;
+  }
+
+  if (streq(command_name, "version") || streq(command_name, "-v") || streq(command_name, "--version")) {
+    printf("Repo Record (%s)\n", BUILD_PLATFORM);
+    printf("Build Type: %s\n", BUILD_TYPE);
+    printf("Git Hash: %s\n", GIT_COMMIT_HASH);
+    printf("Branch: %s\n", GIT_BRANCH);
+    printf("Dirty: %s\n", GIT_DIRTY ? "yes" : "no");
+    printf("UTC Build Time: %s\n", BUILD_TIME);
     return 0;
   }
 
