@@ -26,6 +26,14 @@ const char *pwd_name;
 #define BUILD_TIME "unknown"
 #endif
 
+#ifndef GIT_BRANCH
+#define GIT_BRANCH "unknown"
+#endif
+
+#ifndef GIT_DIRTY
+#define GIT_DIRTY 0
+#endif
+
 #if defined(__APPLE__)
 #define BUILD_PLATFORM "MacOS"
 #elif defined(_WIN32)
@@ -553,7 +561,8 @@ int main(int argc, const char **argv) {
   }
 
   if (streq(command_name, "version") || streq(command_name, "-v") || streq(command_name, "--version")) {
-    printf("Repo Record (%s)\nUTC Build Time: %s\nGit Hash: %s\n", BUILD_PLATFORM, BUILD_TIME, GIT_COMMIT_HASH);
+    printf("Repo Record (%s)\nUTC Build Time: %s\nGit Hash: %s\nBranch: %s\nDirty: %s\n",
+           BUILD_PLATFORM, BUILD_TIME, GIT_COMMIT_HASH, GIT_BRANCH, GIT_DIRTY ? "yes" : "no");
     return 0;
   }
 
