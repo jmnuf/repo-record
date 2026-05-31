@@ -22,6 +22,16 @@ const char *pwd_name;
 #define GIT_COMMIT_HASH "unknown"
 #endif
 
+#if defined(__APPLE__)
+#define BUILD_PLATFORM "MacOS"
+#elif defined(_WIN32)
+#define BUILD_PLATFORM "Windows"
+#elif defined(__linux__)
+#define BUILD_PLATFORM "Linux"
+#else
+#define BUILD_PLATFORM "Unknown"
+#endif
+
 void print_usage() {
   printf("Usage: %s <Command> ..\n", program_name);
   printf("Commands:\n");
@@ -539,7 +549,7 @@ int main(int argc, const char **argv) {
   }
 
   if (streq(command_name, "version") || streq(command_name, "-v") || streq(command_name, "--version")) {
-    printf("%s version %s\n", program_name, GIT_COMMIT_HASH);
+    printf("Repo Record (%s)\n  Git Hash: %s\n", BUILD_PLATFORM, GIT_COMMIT_HASH);
     return 0;
   }
 
