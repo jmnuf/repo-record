@@ -48,6 +48,23 @@ const char *pwd_name;
 #define BUILD_PLATFORM "Unknown"
 #endif
 
+const char *valid_statuses[] = {
+    "OPEN",     /* Task is ready to be worked on */
+    "CLOSED",   /* Task is done, resolved */
+    "AXED",     /* Task will not be done (killed) */
+    "BLOCKED",  /* Task is waiting on something (see REQUIRES field) */
+    "THINKING", /* Task is being researched, explored, or pondered */
+    "WIP",      /* Task is actively being worked on */
+};
+const size_t valid_statuses_count = sizeof(valid_statuses) / sizeof(valid_statuses[0]);
+
+bool is_valid_status(const char *status) {
+    for (size_t i = 0; i < valid_statuses_count; i++) {
+        if (streq(valid_statuses[i], status)) return true;
+    }
+    return false;
+}
+
 void print_usage() {
   printf("Usage: %s <Command> ..\n", program_name);
   printf("Commands:\n");
@@ -73,6 +90,7 @@ typedef struct {
   const char *status;
   uint8_t priority;
   Tags tags;
+  Tags requires;
 } Task;
 
 #define HUID_FMT_STRING "%02u%02u%04u-%02u%02u%02u"
@@ -160,10 +178,10 @@ void print_view_usage(void) {
 void print_create_usage(void) {
   printf("Create command usage: %s create [FLAGS] <title>\n", program_name);
   printf("Flags:\n");
+  printf("    -s <status>       -----     Set the status of this task (default: OPEN). Valid statuses: OPEN, CLOSED, AXED, BLOCKED, THINKING, WIP\n");
   printf("    -p <priority>     -----     Set the priority level of this task, number will be clamped between 0 and 100\n");
   printf("    -t <tag-name>     -----     Give a tag to this task, add many by providing multiple uses of this flag\n");
   printf("    -d <description>  -----     Add a description paragraph, can be used multiple times (each use is a new paragraph)\n");
-  printf("    --researching     -----     Create the task as one currently needing research or being researched\n");
   printf("    -h                -----     Print this help message\n");
 }
 
@@ -202,8 +220,17 @@ bool command_create_task(Args args) {
       return true;
     }
 
-    if (streq(arg, "--researching")) {
-      status = "RESEARCHING";
+    if (streq(arg, "-s") || streq(arg, "--status")) {
+      if (args.count == 0) {
+        fprintf(stderr, "[ERROR] Flag '%s' is missing status value. Valid statuses: OPEN, CLOSED, AXED, BLOCKED, THINKING, WIP\n", arg);
+        return false;
+      }
+      arg = shift_arg(&args);
+      if (!is_valid_status(arg)) {
+        fprintf(stderr, "[ERROR] Invalid status '%s'. Valid statuses: OPEN, CLOSED, AXED, BLOCKED, THINKING, WIP\n", arg);
+        return false;
+      }
+      status = arg;
       continue;
     }
 
@@ -401,11 +428,39 @@ bool command_list_tasks(Args args) {
         }
         continue;
       }
+
+      if (ciao_sv_has_zstr_prefix(l, "REQUIRES:")) {
+        ciao_sv_chop_by_char(&l, ':');
+        l = ciao_sv_trim_left(l);
+        Ciao_Vista remaining = l;
+        while (remaining.len > 0) {
+          Ciao_Vista req_sv;
+          size_t comma_pos;
+          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
+            req_sv = ciao_sv_slice(remaining, 0, comma_pos);
+            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
+            remaining = ciao_sv_trim_left(remaining);
+          } else {
+            req_sv = remaining;
+            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+          }
+          req_sv = ciao_sv_trim(req_sv);
+          if (req_sv.len > 0) {
+            const char *req_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(req_sv));
+            ciao_da_push(&task.requires, req_str);
+          }
+        }
+        continue;
+      }
     }
 
     if (task.status == NULL) {
       fprintf(stderr, "[WARNING] Ignoring Task(%s) with no status\n", task.id);
       continue;
+    }
+
+    if (!is_valid_status(task.status)) {
+      fprintf(stderr, "[WARNING] Task(%s) has unrecognized status '%s'\n", task.id, task.status);
     }
 
     if (!include_closed) {
@@ -489,34 +544,62 @@ bool command_view_task(Args args) {
       continue;
     }
 
-    if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
-      ciao_sv_chop_by_char(&l, ':');
-      l = ciao_sv_trim_left(l);
-      (void)ciao_sv_chop_by_char(&l, '[');
-      if (l.len > 0 && l.data[l.len - 1] == ']') {
-        ciao_sv_chop_right(&l, 1);
-      }
-      Ciao_Vista remaining = l;
-      while (remaining.len > 0) {
-        Ciao_Vista tag_sv;
-        size_t comma_pos;
-        if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
-          tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
-          remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
-          remaining = ciao_sv_trim_left(remaining);
-        } else {
-          tag_sv = remaining;
-          remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+      if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
+        ciao_sv_chop_by_char(&l, ':');
+        l = ciao_sv_trim_left(l);
+        (void)ciao_sv_chop_by_char(&l, '[');
+        if (l.len > 0 && l.data[l.len - 1] == ']') {
+          ciao_sv_chop_right(&l, 1);
         }
-        tag_sv = ciao_sv_trim(tag_sv);
-        if (tag_sv.len > 0) {
-          const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
-          ciao_da_push(&task.tags, tag_str);
+        Ciao_Vista remaining = l;
+        while (remaining.len > 0) {
+          Ciao_Vista tag_sv;
+          size_t comma_pos;
+          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
+            tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
+            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
+            remaining = ciao_sv_trim_left(remaining);
+          } else {
+            tag_sv = remaining;
+            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+          }
+          tag_sv = ciao_sv_trim(tag_sv);
+          if (tag_sv.len > 0) {
+            const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
+            ciao_da_push(&task.tags, tag_str);
+          }
         }
+        continue;
       }
-      continue;
+
+      if (ciao_sv_has_zstr_prefix(l, "REQUIRES:")) {
+        ciao_sv_chop_by_char(&l, ':');
+        l = ciao_sv_trim_left(l);
+        Ciao_Vista remaining = l;
+        while (remaining.len > 0) {
+          Ciao_Vista req_sv;
+          size_t comma_pos;
+          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
+            req_sv = ciao_sv_slice(remaining, 0, comma_pos);
+            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
+            remaining = ciao_sv_trim_left(remaining);
+          } else {
+            req_sv = remaining;
+            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
+          }
+          req_sv = ciao_sv_trim(req_sv);
+          if (req_sv.len > 0) {
+            const char *req_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(req_sv));
+            ciao_da_push(&task.requires, req_str);
+          }
+        }
+        continue;
+      }
     }
-  }
+
+    if (task.status != NULL && !is_valid_status(task.status)) {
+      fprintf(stderr, "[WARNING] Task(%s) has unrecognized status '%s'\n", task.id, task.status);
+    }
 
   printf("%s/%s/TASK.md:1:1 Task File\n", tasks_dir_path, task.id);
   printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\nTAGS: [", task.id, task.title, task.status, task.priority);
@@ -525,6 +608,14 @@ bool command_view_task(Args args) {
     fputs(*tag_ptr, stdout);
   }
   fputs("]\n", stdout);
+  if (task.requires.len > 0) {
+    fputs("REQUIRES: ", stdout);
+    ciao_da_foreach(const char *, req_ptr, &task.requires) {
+      if (req_ptr > task.requires.items) fputs(", ", stdout);
+      fputs(*req_ptr, stdout);
+    }
+    fputc('\n', stdout);
+  }
   if (ciao_sv_has_zstr_prefix(l, "## Description")) {
     l = ciao_sv_trim(v);
     if (l.len > 0) {

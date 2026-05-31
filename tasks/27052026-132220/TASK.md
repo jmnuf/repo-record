@@ -1,7 +1,7 @@
 # Actually decide on valid STATUS values and validate them
 
 ## Metadata
-STATUS: OPEN
+STATUS: WIP
 PRIORITY: 75
 TAGS: [refactor, validation, ux, dx]
 
