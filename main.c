@@ -81,7 +81,7 @@ typedef struct {
 } Args;
 #define shift_arg(args) shift((args)->items, (args)->count)
 
-typedef CIAO_DynamicArray(const char*) Tags;
+typedef CIAO_DynamicArray(const char*) CStrings;
 typedef CIAO_DynamicArray(const char*) Descriptions;
 
 typedef struct {
@@ -89,9 +89,21 @@ typedef struct {
   const char *title;
   const char *status;
   uint8_t priority;
-  Tags tags;
-  Tags requires;
+  CStrings tags;
+  CStrings requires;
 } Task;
+
+void parse_comma_list_into(Ciao_Vista value, CStrings *out) {
+  Ciao_Vista remaining = value;
+  while (remaining.len > 0) {
+    Ciao_Vista item = ciao_sv_chop_by_char(&remaining, ',');
+    item = ciao_sv_trim(item);
+    if (item.len > 0) {
+      const char *s = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(item));
+      ciao_da_push(out, s);
+    }
+  }
+}
 
 #define HUID_FMT_STRING "%02u%02u%04u-%02u%02u%02u"
 
@@ -201,7 +213,7 @@ bool command_create_task(Args args) {
   const char *title = NULL;
   const char *status = "OPEN";
   uint8_t priority = 50;
-  Tags tags = {0};
+  CStrings tags = {0};
   Descriptions descriptions = {0};
   while (args.count > 0) {
     const char *arg = shift_arg(&args);
@@ -303,13 +315,13 @@ bool command_create_task(Args args) {
   fprintf(f, "## Metadata\n");
   fprintf(f, "STATUS: %s\n", status);
   fprintf(f, "PRIORITY: %d\n", priority);
-  fputs("TAGS: [", f);
+  fputs("TAGS: ", f);
   ciao_da_foreach(const char*, pTag, &tags) {
     const char *tag = *pTag;
     if (pTag > tags.items) fputs(", ", f);
     fputs(tag, f);
   }
-  fputs("]\n\n", f);
+  fputs("\n\n", f);
   fputs("## Description", f);
   ciao_da_foreach(const char*, pDesc, &descriptions) {
     fputs("\n\n", f);
@@ -320,6 +332,13 @@ bool command_create_task(Args args) {
   fclose(f);
 
   printf("[INFO] Created task(%s):\n    Title: %s\n    Priority: %d\n    Status: `%s`\n", id, title, priority, status);
+  fputs("    Tags: ", stdout);
+  ciao_da_foreach(const char*, pTag, &tags) {
+    const char *tag = *pTag;
+    if (pTag > tags.items) fputs(", ", stdout);
+    fputs(tag, stdout);
+  }
+
   return true;
 }
 
@@ -403,53 +422,13 @@ bool command_list_tasks(Args args) {
 
       if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
         ciao_sv_chop_by_char(&l, ':');
-        l = ciao_sv_trim_left(l);
-        (void)ciao_sv_chop_by_char(&l, '[');
-        if (l.len > 0 && l.data[l.len - 1] == ']') {
-          ciao_sv_chop_right(&l, 1);
-        }
-        Ciao_Vista remaining = l;
-        while (remaining.len > 0) {
-          Ciao_Vista tag_sv;
-          size_t comma_pos;
-          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
-            tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
-            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
-            remaining = ciao_sv_trim_left(remaining);
-          } else {
-            tag_sv = remaining;
-            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
-          }
-          tag_sv = ciao_sv_trim(tag_sv);
-          if (tag_sv.len > 0) {
-            const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
-            ciao_da_push(&task.tags, tag_str);
-          }
-        }
+        parse_comma_list_into(l, &task.tags);
         continue;
       }
 
       if (ciao_sv_has_zstr_prefix(l, "REQUIRES:")) {
         ciao_sv_chop_by_char(&l, ':');
-        l = ciao_sv_trim_left(l);
-        Ciao_Vista remaining = l;
-        while (remaining.len > 0) {
-          Ciao_Vista req_sv;
-          size_t comma_pos;
-          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
-            req_sv = ciao_sv_slice(remaining, 0, comma_pos);
-            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
-            remaining = ciao_sv_trim_left(remaining);
-          } else {
-            req_sv = remaining;
-            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
-          }
-          req_sv = ciao_sv_trim(req_sv);
-          if (req_sv.len > 0) {
-            const char *req_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(req_sv));
-            ciao_da_push(&task.requires, req_str);
-          }
-        }
+        parse_comma_list_into(l, &task.requires);
         continue;
       }
     }
@@ -546,53 +525,13 @@ bool command_view_task(Args args) {
 
       if (ciao_sv_has_zstr_prefix(l, "TAGS:")) {
         ciao_sv_chop_by_char(&l, ':');
-        l = ciao_sv_trim_left(l);
-        (void)ciao_sv_chop_by_char(&l, '[');
-        if (l.len > 0 && l.data[l.len - 1] == ']') {
-          ciao_sv_chop_right(&l, 1);
-        }
-        Ciao_Vista remaining = l;
-        while (remaining.len > 0) {
-          Ciao_Vista tag_sv;
-          size_t comma_pos;
-          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
-            tag_sv = ciao_sv_slice(remaining, 0, comma_pos);
-            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
-            remaining = ciao_sv_trim_left(remaining);
-          } else {
-            tag_sv = remaining;
-            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
-          }
-          tag_sv = ciao_sv_trim(tag_sv);
-          if (tag_sv.len > 0) {
-            const char *tag_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(tag_sv));
-            ciao_da_push(&task.tags, tag_str);
-          }
-        }
+        parse_comma_list_into(l, &task.tags);
         continue;
       }
 
       if (ciao_sv_has_zstr_prefix(l, "REQUIRES:")) {
         ciao_sv_chop_by_char(&l, ':');
-        l = ciao_sv_trim_left(l);
-        Ciao_Vista remaining = l;
-        while (remaining.len > 0) {
-          Ciao_Vista req_sv;
-          size_t comma_pos;
-          if (ciao_sv_find_char(remaining, ',', &comma_pos)) {
-            req_sv = ciao_sv_slice(remaining, 0, comma_pos);
-            remaining = ciao_sv_slice(remaining, comma_pos + 1, remaining.len);
-            remaining = ciao_sv_trim_left(remaining);
-          } else {
-            req_sv = remaining;
-            remaining = ciao_sv_from_parts(remaining.data + remaining.len, 0);
-          }
-          req_sv = ciao_sv_trim(req_sv);
-          if (req_sv.len > 0) {
-            const char *req_str = temp_sprintf(CIAO_SV_Fmt, CIAO_SV_Arg(req_sv));
-            ciao_da_push(&task.requires, req_str);
-          }
-        }
+        parse_comma_list_into(l, &task.requires);
         continue;
       }
     }
@@ -602,12 +541,12 @@ bool command_view_task(Args args) {
     }
 
   printf("%s/%s/TASK.md:1:1 Task File\n", tasks_dir_path, task.id);
-  printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\nTAGS: [", task.id, task.title, task.status, task.priority);
+  printf("ID: %s\nTitle: %s\nSTATUS: %s\nPRIORITY: %u\nTAGS: ", task.id, task.title, task.status, task.priority);
   ciao_da_foreach(const char *, tag_ptr, &task.tags) {
     if (tag_ptr > task.tags.items) fputs(", ", stdout);
     fputs(*tag_ptr, stdout);
   }
-  fputs("]\n", stdout);
+  fputs("\n", stdout);
   if (task.requires.len > 0) {
     fputs("REQUIRES: ", stdout);
     ciao_da_foreach(const char *, req_ptr, &task.requires) {
