@@ -117,6 +117,18 @@ int main(int argc, char **argv) {
     strftime(build_time_buf, sizeof(build_time_buf), "%d/%m/%Y %H:%M:%S", tm);
   }
 
+  // Determine build type
+  const char *build_type;
+  if (with_debug_info && release_build) {
+    build_type = "optimized debug";
+  } else if (with_debug_info) {
+    build_type = "debug";
+  } else if (release_build) {
+    build_type = "release";
+  } else {
+    build_type = "dev";
+  }
+
   const char *output_path = BUILD_FOLDER"rr";
   if (with_debug_info) {
     if (release_build) {
@@ -136,6 +148,7 @@ int main(int argc, char **argv) {
     cmd_append(&cmd, temp_sprintf("-DBUILD_TIME=\"%s\"", build_time_buf));
     cmd_append(&cmd, temp_sprintf("-DGIT_BRANCH=\"%s\"", git_branch));
     cmd_append(&cmd, temp_sprintf("-DGIT_DIRTY=%d", git_dirty ? 1 : 0));
+    cmd_append(&cmd, temp_sprintf("-DBUILD_TYPE=\"%s\"", build_type));
     if (release_build) cmd_append(&cmd, "-O3");
 
     if (with_debug_info) {
