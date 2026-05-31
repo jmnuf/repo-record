@@ -70,7 +70,7 @@ void print_usage() {
   printf("Commands:\n");
   printf("    create [FLAGS] <title>   ----    Create a new open task. Aliased to 'new'\n");
   printf("    view <task-id>           ----    View the details of a specific task. Aliased to 'v'\n");
-  printf("    list                     ----     List all non-closed tasks. Aliased to 'ls'\n");
+  printf("    list                     ----     List all active tasks. Aliased to 'ls'\n");
   printf("    version                  ----     Print the program version. Aliased to '-v' and '--version'\n");
   printf("    help                     ----     Print this help message\n");
 }
