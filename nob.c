@@ -66,15 +66,20 @@ int main(int argc, char **argv) {
 
   // Get git commit hash for version embedding
   const char *git_commit_hash = "unknown";
-  FILE *git_pipe = popen("git rev-parse HEAD 2>/dev/null", "r");
-  if (git_pipe) {
-    char buf[128];
-    if (fgets(buf, sizeof(buf), git_pipe)) {
-      size_t len = strlen(buf);
-      if (len > 0 && buf[len-1] == '\n') buf[len-1] = '\0';
-      if (len > 0) git_commit_hash = temp_sprintf("%s", buf);
+  Nob_String_Builder sb = {0};
+
+  {
+    cmd_append(&cmd, "git", "rev-parse", "HEAD");
+    if (cmd_run(&cmd, .stdout_sb = &sb)) {
+      if (sb.count > 0) {
+        String_View sv = sb_to_sv(sb);
+        printf(SV_Fmt, SV_Arg(sv));
+        fflush(stdout);
+        sv = sv_trim(sv);
+        git_commit_hash = temp_sprintf(SV_Fmt, SV_Arg(sv));
+      }
     }
-    pclose(git_pipe);
+    sb.count = 0;
   }
 
   const char *output_path = BUILD_FOLDER"rr";
