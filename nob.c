@@ -82,6 +82,14 @@ int main(int argc, char **argv) {
     sb.count = 0;
   }
 
+  // Get build time in UTC
+  char build_time_buf[64];
+  {
+    time_t t = time(NULL);
+    struct tm *tm = gmtime(&t);
+    strftime(build_time_buf, sizeof(build_time_buf), "%d/%M/%Y %H:%M:%S", tm);
+  }
+
   const char *output_path = BUILD_FOLDER"rr";
   if (with_debug_info) {
     if (release_build) {
@@ -98,6 +106,7 @@ int main(int argc, char **argv) {
 
     cmd_append(&cmd, "-std=c99");
     cmd_append(&cmd, temp_sprintf("-DGIT_COMMIT_HASH=\"%s\"", git_commit_hash));
+    cmd_append(&cmd, temp_sprintf("-DBUILD_TIME=\"%s\"", build_time_buf));
     if (release_build) cmd_append(&cmd, "-O3");
 
     if (with_debug_info) {

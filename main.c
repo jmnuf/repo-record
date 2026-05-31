@@ -22,6 +22,10 @@ const char *pwd_name;
 #define GIT_COMMIT_HASH "unknown"
 #endif
 
+#ifndef BUILD_TIME
+#define BUILD_TIME "unknown"
+#endif
+
 #if defined(__APPLE__)
 #define BUILD_PLATFORM "MacOS"
 #elif defined(_WIN32)
@@ -549,7 +553,7 @@ int main(int argc, const char **argv) {
   }
 
   if (streq(command_name, "version") || streq(command_name, "-v") || streq(command_name, "--version")) {
-    printf("Repo Record (%s)\n  Git Hash: %s\n", BUILD_PLATFORM, GIT_COMMIT_HASH);
+    printf("Repo Record (%s)\nUTC Build Time: %s\nGit Hash: %s\n", BUILD_PLATFORM, BUILD_TIME, GIT_COMMIT_HASH);
     return 0;
   }
 
