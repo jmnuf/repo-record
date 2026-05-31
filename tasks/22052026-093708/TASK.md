@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 40
-TAGS: [QoF]
+TAGS: QoF
 
 ## Description
 An ability to query tasks while listing them would help a lot for finding specific tasks. Helps since we don't display tags by default so this can help by making it possible to filter tags in & out plus also being able to ignore certain priority levels.
@@ -31,7 +31,7 @@ I'd recommend **CLI flags** over a SQL-like DSL for this project. Reasons:
 | `--not-tag <name>` | Exclude tasks with this tag (repeatable) |
 | `--min-priority <n>` | Minimum priority (inclusive) |
 | `--max-priority <n>` | Maximum priority (inclusive) |
-| `--status <s>` | Filter by status (e.g. `OPEN`, `RESEARCHING`, `CLOSED`) |
+| `--status <s>` | Filter by status (e.g. `OPEN`, `THINKING`, `CLOSED`) |
 | `--sort <field>` | Sort field: `priority`, `id`, `title` (default: `priority`) |
 | `--order <asc\|desc>` | Sort direction (default: `desc`) |
 

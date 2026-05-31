@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: THINKING
 PRIORITY: 40
-TAGS: [feature, QoL]
+TAGS: feature, QoL
 
 ## Description
 

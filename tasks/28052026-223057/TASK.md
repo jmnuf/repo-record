@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: CLOSED
 PRIORITY: 20
-TAGS: [improvement]
+TAGS: improvement
 
 ## Description
 

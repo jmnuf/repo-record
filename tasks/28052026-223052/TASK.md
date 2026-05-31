@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 15
-TAGS: [bug]
+TAGS: bug
 
 ## Description
 

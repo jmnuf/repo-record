@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: BLOCKED
 PRIORITY: 50
-TAGS: [feature, ux]
+TAGS: feature, ux
 REQUIRES: 27052026-132220
 
 ## Description

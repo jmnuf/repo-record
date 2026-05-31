@@ -4,7 +4,7 @@
 STATUS: BLOCKED
 REQUIRES: 29052026-065544, 22052026-101115
 PRIORITY: 40
-TAGS: [feature, ux]
+TAGS: feature, ux
 
 ## Description
 
