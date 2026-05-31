@@ -1,7 +1,7 @@
 # Notify user of potentially unblocked tasks when closing/axing
 
 ## Metadata
-STATUS: BLOCKED
+STATUS: OPEN
 REQUIRES: 27052026-132220
 PRIORITY: 50
 TAGS: feature, ux, dx
