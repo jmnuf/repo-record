@@ -3,6 +3,6 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 45
-TAGS: [QoL]
+TAGS: QoL
 
 ## Description

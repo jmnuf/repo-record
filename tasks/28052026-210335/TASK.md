@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: CLOSED
 PRIORITY: 45
-TAGS: [feature, QoL]
+TAGS: feature, QoL
 
 ## Description
 We should be able to have '-d' (shorthand for '--description') flag for the create command that takes an argument and writes that into the description section. It would be allowed to have multiple instances of it with each of these being a paragraph separate by 2 newlines.
@@ -20,7 +20,7 @@ Would generate the following TASK.md file:
 ## Metadata
 STATUS: OPEN
 PRIORITY: 50
-TAGS: []
+TAGS:
 
 ## Description
 Bug is weird, found by a user that was doing a peculiar workflow.

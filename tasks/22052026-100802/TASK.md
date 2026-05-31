@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: CLOSED
 PRIORITY: 60
-TAGS: [ux, QoF]
+TAGS: ux, QoF
 
 ## Description
 There's some places where we are using assert(..) and it would be a nicer user experience to print out a proper error.

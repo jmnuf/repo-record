@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 50
-TAGS: [bug, memory usage, list]
+TAGS: bug, memory usage, list
 
 ## Description
 

@@ -3,6 +3,6 @@
 ## Metadata
 STATUS: OPEN
 PRIORITY: 50
-TAGS: [feature]
+TAGS: feature
 
 ## Description

@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: BLOCKED
 PRIORITY: 5
-TAGS: [feature, QoL]
+TAGS: feature, QoL
 REQUIRES: 28052026-223055
 
 ## Description

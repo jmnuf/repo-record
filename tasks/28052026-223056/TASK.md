@@ -3,7 +3,7 @@
 ## Metadata
 STATUS: BLOCKED
 PRIORITY: 30
-TAGS: [improvement]
+TAGS: improvement
 REQUIRES: 27052026-132220
 
 ## Description
