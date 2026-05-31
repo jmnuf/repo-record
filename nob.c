@@ -63,6 +63,20 @@ int main(int argc, char **argv) {
     "rr_path.h",
   };
   const size_t input_paths_count = sizeof(input_paths)/sizeof(input_paths[0]);
+
+  // Get git commit hash for version embedding
+  const char *git_commit_hash = "unknown";
+  FILE *git_pipe = popen("git rev-parse HEAD 2>/dev/null", "r");
+  if (git_pipe) {
+    char buf[128];
+    if (fgets(buf, sizeof(buf), git_pipe)) {
+      size_t len = strlen(buf);
+      if (len > 0 && buf[len-1] == '\n') buf[len-1] = '\0';
+      if (len > 0) git_commit_hash = temp_sprintf("%s", buf);
+    }
+    pclose(git_pipe);
+  }
+
   const char *output_path = BUILD_FOLDER"rr";
   if (with_debug_info) {
     if (release_build) {
@@ -78,6 +92,7 @@ int main(int argc, char **argv) {
     cmd_append(&cmd, "-Wall", "-Wextra");
 
     cmd_append(&cmd, "-std=c99");
+    cmd_append(&cmd, temp_sprintf("-DGIT_COMMIT_HASH=\"%s\"", git_commit_hash));
     if (release_build) cmd_append(&cmd, "-O3");
 
     if (with_debug_info) {

@@ -18,13 +18,18 @@ const char *pwd_name;
 #define streq(a, b) (strcmp((a), (b)) == 0)
 #define strneq(a, b) (strcmp((a), (b)) != 0)
 
+#ifndef GIT_COMMIT_HASH
+#define GIT_COMMIT_HASH "unknown"
+#endif
+
 void print_usage() {
   printf("Usage: %s <Command> ..\n", program_name);
   printf("Commands:\n");
   printf("    create [FLAGS] <title>   ----    Create a new open task. Aliased to 'new'\n");
   printf("    view <task-id>           ----    View the details of a specific task. Aliased to 'v'\n");
-  printf("    list                     ----    List all non-closed tasks. Aliased to 'ls'\n");
-  printf("    help                     ----    Print this help message\n");
+  printf("    list                     ----     List all non-closed tasks. Aliased to 'ls'\n");
+  printf("    version                  ----     Print the program version. Aliased to '-v' and '--version'\n");
+  printf("    help                     ----     Print this help message\n");
 }
 
 typedef struct {
@@ -530,6 +535,11 @@ int main(int argc, const char **argv) {
 
   if (streq(command_name, "-h") || streq(command_name, "--help") || streq(command_name, "help")) {
     print_usage();
+    return 0;
+  }
+
+  if (streq(command_name, "version") || streq(command_name, "-v") || streq(command_name, "--version")) {
+    printf("%s version %s\n", program_name, GIT_COMMIT_HASH);
     return 0;
   }
 
