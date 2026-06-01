@@ -338,6 +338,7 @@ bool command_create_task(Args args) {
     if (pTag > tags.items) fputs(", ", stdout);
     fputs(tag, stdout);
   }
+  fputs("\n", stdout);
 
   return true;
 }
